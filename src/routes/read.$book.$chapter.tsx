@@ -30,10 +30,11 @@ function chunkKey(c: { book: string; chapter: number }) {
 let readerSettleLatch = false
 
 export const Route = createFileRoute('/read/$book/$chapter')({
-  validateSearch: (s: Record<string, unknown>): { v?: number; w?: string; mode?: ReadMode } => ({
+  validateSearch: (s: Record<string, unknown>): { v?: number; w?: string; mode?: ReadMode; note?: number } => ({
     v: s.v != null && s.v !== '' ? Number(s.v) : undefined,
     w: typeof s.w === 'string' ? s.w : undefined,
     mode: s.mode === 'gap' || s.mode === 'orig' || s.mode === 'en' ? (s.mode as ReadMode) : undefined,
+    note: s.note != null && s.note !== '' && Number(s.note) === 1 ? 1 : undefined,
   }),
   beforeLoad: ({ params, search }) => {
     const raw = params.book

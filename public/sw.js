@@ -16,7 +16,7 @@
  * Paths are relative to the SW location so the GitHub Pages project base works.
  */
 /** Bump SW_VERSION on releases that change app behaviour, so installed copies update. */
-const SW_VERSION = 'v5-2026-11-14-grok-voice'
+const SW_VERSION = 'v6-2026-12-07-chapter-notes'
 const BUILD_ID = SW_VERSION + '-' + '__BUILD_ID__'
 const PRECACHE = /*__PRECACHE__*/ []
 

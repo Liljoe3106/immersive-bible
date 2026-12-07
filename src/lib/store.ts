@@ -15,11 +15,22 @@ export interface StrongBookmark {
   at: number
 }
 
+export interface ChapterNote {
+  book: string
+  chapter: number
+  text: string
+  at: number
+}
+
+/** One line at the end of a chapter. */
+export const CHAPTER_NOTE_MAX = 160
+
 interface AppState {
   place: Place
   recents: Place[]
   bookmarks: StrongBookmark[]
   verseMarks: VerseMark[]
+  chapterNotes: ChapterNote[]
   daysOpened: string[]
   streak: number
   namedQueries: Record<string, unknown>
@@ -49,6 +60,7 @@ interface AppState {
   setGuideProgress: (planId: string, day: number) => void
   addRecent: (p: Place) => void
   toggleVerseMark: (book: string, chapter: number, verse: number) => void
+  setChapterNote: (book: string, chapter: number, text: string) => void
   toggleStrongBookmark: (strong: string) => void
   setReadSize: (n: 0 | 1 | 2) => void
   setLayoutMode: (m: 'scroll' | 'book') => void
@@ -89,6 +101,7 @@ export const useAppStore = create<AppState>()(
       recents: [],
       bookmarks: [],
       verseMarks: [],
+      chapterNotes: [],
       daysOpened: [],
       streak: 0,
       namedQueries: {},
@@ -166,6 +179,26 @@ export const useAppStore = create<AppState>()(
             ],
           }
         }),
+      setChapterNote: (book, chapter, text) =>
+        set((s) => {
+          const trimmed = text.replace(/\s+/g, ' ').trim().slice(0, CHAPTER_NOTE_MAX)
+          const i = s.chapterNotes.findIndex((n) => n.book === book && n.chapter === chapter)
+          if (!trimmed) {
+            if (i < 0) return s
+            const next = [...s.chapterNotes]
+            next.splice(i, 1)
+            return { chapterNotes: next }
+          }
+          if (i >= 0) {
+            if (s.chapterNotes[i].text === trimmed) return s
+            const next = [...s.chapterNotes]
+            next[i] = { ...next[i], text: trimmed, at: Date.now() }
+            return { chapterNotes: next }
+          }
+          return {
+            chapterNotes: [...s.chapterNotes, { book, chapter, text: trimmed, at: Date.now() }],
+          }
+        }),
       toggleStrongBookmark: (strong) =>
         set((s) => {
           const id = strong.toUpperCase()
@@ -205,7 +238,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'immersive-bible-v1',
-      version: 3,
+      version: 4,
       partialize: (state) => {
         const {
           readerSettlePending: _omitSettle,
@@ -245,6 +278,10 @@ export const useAppStore = create<AppState>()(
           if (typeof p.ritualsSeen !== 'number') {
             p.ritualsSeen = Array.isArray(p.daysOpened) && p.daysOpened.length > 0 ? 1 : 0
           }
+        }
+        // v4: chapter notes at the end of each chapter, kept with Marks.
+        if (version < 4) {
+          if (!Array.isArray(p.chapterNotes)) p.chapterNotes = []
         }
         return p as AppState
       },

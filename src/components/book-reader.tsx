@@ -17,6 +17,7 @@ import { useAppStore } from '../lib/store'
 import type { OrigWord, ReadMode } from '../lib/bible/types'
 import type { WordPanelTarget } from './word-panel'
 import { LoadError } from './load-error'
+import { ChapterNoteField } from './chapter-note'
 import { pressable } from './pressable'
 
 type ChapterData = {
@@ -34,6 +35,8 @@ type PageSlice = {
   heading: boolean
   /** A single verse taller than the page: that page may scroll. */
   tall?: boolean
+  /** The chapter note sits on this page (end of the chapter). */
+  hasNote?: boolean
 }
 
 type Land = 'start' | 'end'
@@ -180,6 +183,30 @@ export function BookReader({
     if (slices.length === 0) {
       slices.push({ book: data.book, chapter: data.chapter, from: 0, to: -1, heading: true })
     }
+    const noteEl = measure.querySelector<HTMLElement>('[data-chapter-note]')
+    if (noteEl) {
+      const last = slices[slices.length - 1]
+      const pageStart =
+        last.heading && heading
+          ? heading.offsetTop
+          : last.to >= 0 && els[last.from]
+            ? els[last.from].offsetTop
+            : noteEl.offsetTop
+      const noteBottom = noteEl.offsetTop + noteEl.offsetHeight
+      if (last.tall || noteBottom - pageStart <= budget) {
+        last.hasNote = true
+      } else {
+        slices.push({
+          book: data.book,
+          chapter: data.chapter,
+          from: 0,
+          to: -1,
+          heading: false,
+          hasNote: true,
+          tall: noteEl.offsetHeight > budget,
+        })
+      }
+    }
     setPages(slices)
 
     // Read the landing choice now, before the updater runs later.
@@ -195,6 +222,10 @@ export function BookReader({
       if (hv != null && Number.isFinite(hv) && hv >= 1 && data.book === book && data.chapter === chapter) {
         const idx = slices.findIndex((p) => hv - 1 >= p.from && hv - 1 <= p.to)
         if (idx >= 0) target = Math.floor(idx / per)
+      } else if (typeof window !== 'undefined') {
+        const hash = window.location.hash === `#chapter-note-${data.book}-${data.chapter}`
+        const noteParam = new URLSearchParams(window.location.search).get('note')
+        if (hash || noteParam === '1' || noteParam === 'true') target = count - 1
       }
     }
     if (target != null) {
@@ -495,6 +526,7 @@ export function BookReader({
         <div className="book-page-inner">
           {slice.heading && <h2 className="book-page-heading">{formatRef(slice.book, slice.chapter)}</h2>}
           {verses}
+          {slice.hasNote && <ChapterNoteField key={`${slice.book}-${slice.chapter}`} book={slice.book} chapter={slice.chapter} compact />}
         </div>
       </div>
     )
@@ -533,6 +565,7 @@ export function BookReader({
             <div className="book-page-inner">
               <h2 className="book-page-heading">{formatRef(data.book, data.chapter)}</h2>
               {data.en.map((_, i) => renderVerse(data, i, true))}
+              <ChapterNoteField key={`${data.book}-${data.chapter}-m`} book={data.book} chapter={data.chapter} compact measureOnly />
             </div>
           </div>
         )}

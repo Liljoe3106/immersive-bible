@@ -5,6 +5,7 @@ import { pressable } from './pressable'
 import type { OrigWord, ReadMode } from '../lib/bible/types'
 import type { WordPanelTarget } from './word-panel'
 import { CatchesStrip } from './catches-strip'
+import { ChapterNoteField } from './chapter-note'
 import { useAppStore } from '../lib/store'
 
 export function ChapterBlock({
@@ -191,6 +192,7 @@ export function ChapterBlock({
           </p>
         )
       })}
+      <ChapterNoteField key={`${book}-${chapter}`} book={book} chapter={chapter} />
     </section>
   )
 }

@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useAppStore } from '../lib/store'
 import { formatRef } from '../lib/bible/books'
 import { useTitle } from '../hooks/use-title'
+import { ChapterNoteField, chapterNoteHash } from '../components/chapter-note'
 
 export const Route = createFileRoute('/marks')({
   component: MarksPage,
@@ -10,6 +11,7 @@ export const Route = createFileRoute('/marks')({
 function MarksPage() {
   useTitle('Marks')
   const verseMarks = useAppStore((s) => s.verseMarks)
+  const chapterNotes = useAppStore((s) => s.chapterNotes)
   const bookmarks = useAppStore((s) => s.bookmarks)
   const streak = useAppStore((s) => s.streak)
   const toggleMark = useAppStore((s) => s.toggleVerseMark)
@@ -24,6 +26,28 @@ function MarksPage() {
       </div>
       <h1>Marks</h1>
       <p className="muted">Local only · streak {streak} day{streak === 1 ? '' : 's'}</p>
+
+      <h2 style={{ fontFamily: 'var(--serif-display)', marginTop: '2rem' }}>Chapter notes</h2>
+      {chapterNotes.length === 0 && <p className="muted">No chapter notes yet.</p>}
+      {[...chapterNotes]
+        .sort((a, b) => b.at - a.at)
+        .map((n) => (
+          <div className="card" key={`${n.book}-${n.chapter}-${n.at}`}>
+            <h3>
+              <Link
+                to="/read/$book/$chapter"
+                params={{ book: n.book, chapter: String(n.chapter) }}
+                hash={chapterNoteHash(n.book, n.chapter)}
+                search={{ note: 1 }}
+                style={{ color: '#7a5d10' }}
+              >
+                {formatRef(n.book, n.chapter)}
+              </Link>
+            </h3>
+            <p className="muted chapter-note-date">{formatNoteDate(n.at)}</p>
+            <ChapterNoteField key={`${n.book}-${n.chapter}`} book={n.book} chapter={n.chapter} />
+          </div>
+        ))}
 
       <h2 style={{ fontFamily: 'var(--serif-display)', marginTop: '2rem' }}>Verse marks</h2>
       {verseMarks.length === 0 && <p className="muted">No verse marks yet.</p>}
@@ -65,4 +89,12 @@ function MarksPage() {
       ))}
     </div>
   )
+}
+
+function formatNoteDate(at: number) {
+  return new Date(at).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
